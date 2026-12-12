@@ -1,65 +1,155 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>流星シミュレータ</title>
-    <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>流星観測アプリ</title>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<div id="ui">
-    <h2>流星シミュレータ</h2>
+<header class="topbar">
+  <button id="menuBtn" class="icon-btn" aria-label="メニューを開く" aria-expanded="false">☰</button>
+  <h1 id="viewTitle">記録</h1>
+  <span id="status" class="status"></span>
+</header>
 
-    <label>
-        等級:
-        <span id="magValue">2</span>
-    </label>
-    <input type="range" id="mag" min="-2" max="6" value="2">
-
-    <br><br>
-
-    <label>
-        継続時間:
-        <span id="durValue">1.0</span> 秒
-    </label>
-    <input type="range"
-           id="duration"
-           min="0.1"
-           max="3"
-           step="0.1"
-           value="1">
-
-    <br><br>
-    <label>
-        流星色:
-    </label>
-      <select id="color">
-      <option value="white">白</option>
-        <option value="yellow">黄色</option>
-        <option value="orange">オレンジ</option>
-        <option value="red">赤</option>
-            <option value="blueWhite">青白</option>
-            <option value="green">緑</option>
-            
-    <br><br>
-
-    <label>
-        背景の色:
-    </label>
-    <input type="color"
-           id="bgcolor"
-           value="#000000">
-    
-    <br><br>
-    
-
-    <button id="playBtn">再生</button>
+<div id="menuBackdrop" class="menu-backdrop" hidden>
+  <nav id="menu" class="menu" aria-label="メニュー">
+    <button data-view="record">記録</button>
+    <button data-view="sim">流星シミュレーター</button>
+    <button data-view="cal">画面の明るさ校正</button>
+  </nav>
 </div>
 
-<canvas id="sky"></canvas>
+<main>
+  <!-- 記録画面(準備中) -->
+  <section id="view-record" class="view placeholder">
+    <p>記録画面は準備中です。</p>
+    <p>左上のメニューから「流星シミュレーター」と「画面の明るさ校正」を開けます。</p>
+  </section>
 
-<script src="script.js"></script>
+  <!-- 流星シミュレーター -->
+  <section id="view-sim" class="view sim" hidden>
+    <canvas id="sky" aria-label="流星シミュレーターの夜空"></canvas>
+    <div id="simInfo" class="info" hidden></div>
 
+    <div id="simSheet" class="sheet">
+      <div class="sheet-bar">
+        <button id="simSheetToggle" aria-expanded="true">設定 ▼</button>
+        <div class="seg" role="group" aria-label="表示の切り替え">
+          <button data-mode="play" class="on">再生</button>
+          <button data-mode="ladder">目安一覧</button>
+        </div>
+        <button id="simPlay" class="primary">再生 ▶</button>
+      </div>
+
+      <div id="simSettings" class="settings">
+        <label class="row">
+          <span class="name">等級</span>
+          <input type="range" id="simMag" min="-2" max="6" step="0.5" value="2">
+          <output id="simMagOut">2.0 等</output>
+        </label>
+        <div id="simMagRange" class="note"></div>
+
+        <div class="row">
+          <span class="name">速度区分</span>
+          <div class="seg" role="group" aria-label="速度区分">
+            <button data-speed="0">遅い</button>
+            <button data-speed="1" class="on">普通</button>
+            <button data-speed="2">速い</button>
+          </div>
+        </div>
+        <div class="note">速度区分は仮の値です(経路の長さ50%のときの継続時間)。</div>
+
+        <label class="row">
+          <span class="name">継続時間</span>
+          <input type="range" id="simDur" min="0.1" max="3" step="0.1" value="0.7">
+          <output id="simDurOut">0.7 秒</output>
+        </label>
+
+        <label class="row">
+          <span class="name">経路の長さ</span>
+          <input type="range" id="simLen" min="10" max="100" step="5" value="50">
+          <output id="simLenOut">50 %</output>
+        </label>
+
+        <label class="row">
+          <span class="name">向き</span>
+          <select id="simDir">
+            <option value="random">ランダム</option>
+            <option value="downRight">左上から右下</option>
+            <option value="downLeft">右上から左下</option>
+            <option value="down">上から下</option>
+          </select>
+        </label>
+
+        <label class="row">
+          <span class="name">色</span>
+          <select id="simColor"></select>
+        </label>
+
+        <label class="row check">
+          <input type="checkbox" id="simLabels">
+          <span>背景の星の等級を表示</span>
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <!-- 画面の明るさ校正 -->
+  <section id="view-cal" class="view cal" hidden>
+    <div class="cal-dot-area">
+      <canvas id="calDot" aria-label="校正用の点"></canvas>
+    </div>
+    <div class="cal-panel">
+      <p id="calCurrent" class="note"></p>
+      <h2 id="calStep">1つ目の星(明るい方)</h2>
+      <p class="note">画面の中央の点が、実際の星と同じ明るさに見えるまでスライダーを動かしてください。</p>
+      <div class="row">
+        <label class="name" for="calName">星の名前</label>
+        <input type="text" id="calName" placeholder="ベガ">
+      </div>
+      <div class="row">
+        <label class="name" for="calMag">等級</label>
+        <input type="number" id="calMag" step="0.1" value="0.0" inputmode="decimal">
+      </div>
+      <div class="row">
+        <button id="calMinus" aria-label="少し暗く">−</button>
+        <input type="range" id="calSlider" min="0" max="1000" step="1" value="700" aria-label="点の明るさ">
+        <button id="calPlus" aria-label="少し明るく">+</button>
+      </div>
+      <p id="calV" class="note"></p>
+      <p id="calMsg" class="msg" role="alert"></p>
+      <div class="actions">
+        <button id="calRestart">最初から</button>
+        <button id="calDecide" class="primary">この明るさで決定</button>
+      </div>
+      <details class="howto">
+        <summary>校正のしかた</summary>
+        <ol>
+          <li>観測地で行います。端末の画面の明るさを固定し、明るさの自動調節・夜間モード・色の自動調整をオフにします。</li>
+          <li>明るい方の星(0〜1等くらい)と同じ明るさになるように点を合わせて決定します。</li>
+          <li>暗い方の星(2〜3等くらい、1つ目より1等以上暗い星)でも同じように合わせて決定します。</li>
+          <li>校正したあとで画面の明るさを変えると、校正がずれます。</li>
+        </ol>
+      </details>
+      <div class="actions">
+        <button id="calReset">校正を消す</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id="darkWarn">
+  <p>シミュレーターは流星を本来の色と明るさで表示するので、観測中に開くと暗順応が失われます。観測の前に使ってください。</p>
+  <div class="actions">
+    <button id="warnBack">戻る</button>
+    <button id="warnOpen" class="primary">開く</button>
+  </div>
+</dialog>
+
+<script type="module" src="app.js"></script>
 </body>
 </html>
